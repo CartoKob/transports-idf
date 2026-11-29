@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Transports d'Île-de-France en mouvement · CartoKob</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="description" content="Bus, trains, RER, métros et tramways d'Île-de-France en mouvement, d'après les horaires prévus. Voir le territoire autrement — CartoKob.">
+<meta name="theme-color" content="#0e2a47">
+<link rel="stylesheet" href="lib/leaflet.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="theme-jour">
+<div id="map"></div>
+
+<!-- Tampon CartoKob -->
+<header id="stamp">
+  <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
+    <circle cx="24" cy="24" r="22" fill="#0e2a47"/>
+    <g fill="none" stroke="#7fd4e6" stroke-width="1.6" stroke-linecap="round">
+      <circle cx="24" cy="24" r="14"/>
+      <ellipse cx="24" cy="24" rx="6.2" ry="14"/>
+      <path d="M10 24h28M12.5 17h23M12.5 31h23"/>
+    </g>
+    <g fill="#ffc83d">
+      <path d="M38 6l1.3 3.2L42.5 10.5l-3.2 1.3L38 15l-1.3-3.2L33.5 10.5l3.2-1.3z"/>
+      <path d="M9 33l.9 2.1 2.1.9-2.1.9L9 39l-.9-2.1L6 36l2.1-.9z"/>
+    </g>
+  </svg>
+  <div class="txt">
+    <b>CartoKob</b>
+    <span>Voir le territoire autrement</span>
+  </div>
+</header>
+
+<div id="pill"><button id="pickBtn"></button><button id="pickClear" aria-label="Retirer la ligne" style="display:none">×</button></div>
+<div id="title">Île-de-France <em>en mouvement</em></div>
+
+<div id="tools">
+  <button data-theme="jour" class="on" title="Fond clair">☀︎</button>
+  <button data-theme="nuit" title="Fond nuit">☾</button>
+  <button data-theme="photo" title="Photo aérienne">◍</button>
+  <button id="btnInfo" title="À propos">i</button>
+</div>
+
+<div id="notice"></div>
+
+<!-- Fiche véhicule -->
+<aside id="card" hidden>
+  <div class="row1"><span id="cBadge" class="badge"></span><span id="cKind"></span><button id="cClose" aria-label="Fermer">×</button></div>
+  <div id="cDest"></div>
+  <div id="cNext"></div>
+  <div class="bar"><i id="cProg"></i></div>
+  <div class="row3"><button id="cFollow">Suivre</button><button id="cLine">Toute la ligne</button><span id="cOp"></span></div>
+</aside>
+
+<!-- Panneau de contrôle -->
+<section id="hud">
+  <div class="handle" id="hudHandle"></div>
+  <div class="top">
+    <div id="clock">--:--</div>
+    <div id="dayline"><span id="dayName"></span><small id="dayNote"></small></div>
+    <button id="play" aria-label="Lecture/Pause">❚❚</button>
+  </div>
+  <input id="slider" type="range" min="14400" max="100800" step="60" value="28800" aria-label="Heure">
+  <div class="rowline">
+    <div class="seg" id="speeds">
+      <button data-s="1">×1</button><button data-s="10">×10</button><button data-s="30" class="on">×30</button><button data-s="120">×120</button>
+    </div>
+    <div class="seg" id="days">
+      <button data-d="semaine">Sem.</button><button data-d="samedi">Sam.</button><button data-d="dimanche">Dim.</button>
+    </div>
+    <button id="live" title="Revenir à l'heure actuelle">Direct</button>
+  </div>
+  <div id="chips">
+    <button class="chip on" data-k="bus"><i class="sw"></i>Bus <b id="n-bus">–</b></button>
+    <button class="chip on" data-k="tram"><i class="sw"></i>Tram <b id="n-tram">–</b></button>
+    <button class="chip on" data-k="metro"><i class="sw"></i>Métro <b id="n-metro">–</b></button>
+    <button class="chip on" data-k="rer"><i class="sw"></i>RER <b id="n-rer">–</b></button>
+    <button class="chip on" data-k="train"><i class="sw"></i>Train <b id="n-train">–</b></button>
+  </div>
+</section>
+
+<div id="picker" hidden>
+  <div class="pbox">
+    <div class="phead"><input id="pSearch" type="search" placeholder="Numéro ou nom : 9504, A, H, 14, T1…" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="pClose" aria-label="Fermer">×</button></div>
+    <div id="pTabs"><button data-k="all" class="on">Tout</button><button data-k="rer">RER</button><button data-k="train">Train</button><button data-k="metro">Métro</button><button data-k="tram">Tram</button><button data-k="bus">Bus</button></div>
+    <div id="pList"></div>
+  </div>
+</div>
+
+<div id="about" hidden>
+  <div class="box">
+    <h2>Transports d'Île-de-France en mouvement</h2>
+    <p>Chaque véhicule est positionné d'après les <b>horaires prévus</b> (GTFS Île-de-France Mobilités), pour un jour type : lundi 30 novembre 2026 (semaine), samedi 28 et dimanche 29 novembre 2026.</p>
+    <p>Ce n'est <b>pas du temps réel</b> : retards, suppressions et perturbations ne sont pas pris en compte. Les positions entre deux arrêts sont interpolées le long du tracé.</p>
+    <p>Touchez un véhicule pour voir sa ligne, sa destination et son prochain arrêt, puis « Suivre » pour le garder au centre.</p>
+    <p class="src">Données : Île-de-France Mobilités. Fond : © IGN. Réalisation : CartoKob — <a href="https://cartokob.com" target="_blank" rel="noopener">cartokob.com</a></p>
+    <button id="aboutClose">Fermer</button>
+  </div>
+</div>
+
+<script src="lib/leaflet.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
